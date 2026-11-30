@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, Subtitle, Title } from '@/components/ui';
 import { getNoteWriter, getStatsProvider } from '@/config/services';
@@ -56,11 +56,43 @@ function UsersSection() {
 
   const act = (p: Promise<void>) => p.then(load, (e) => setError(errText(e)));
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const toggleSearch = () => {
+    if (searchOpen) setQuery('');
+    setSearchOpen(!searchOpen);
+  };
+  const q = query.trim().toLowerCase();
+  const shown = (users ?? []).filter(
+    (u) => !q || (u.firstName ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q),
+  );
+
   return (
     <>
-      <Subtitle>{users ? `${users.length} accounts` : 'Loading…'}</Subtitle>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Subtitle>{users ? `${users.length} accounts` : 'Loading…'}</Subtitle>
+        <Pressable
+          onPress={toggleSearch}
+          accessibilityRole="button"
+          accessibilityLabel={searchOpen ? 'Close user search' : 'Search users'}
+          hitSlop={8}
+          style={({ pressed }) => ({ paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
+          <Text style={{ fontSize: 18 }}>{searchOpen ? '✕' : '🔍'}</Text>
+        </Pressable>
+      </View>
+      {searchOpen && (
+        <Input
+          placeholder="Search by name or email"
+          value={query}
+          onChangeText={setQuery}
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      )}
       {error && <Body>⚠️ {error}</Body>}
-      {users?.map((u) => (
+      {users && q !== '' && shown.length === 0 && <Body>No users match.</Body>}
+      {shown.map((u) => (
         <Card key={u.id} tone="cream">
           <Row>
             {u.role === 'admin' && <Chip tone="gold">ADMIN</Chip>}
