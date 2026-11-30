@@ -40,4 +40,4 @@ API keys (stats vendor, Anthropic) live only on the server, never in the app.
 
 ## Expo organization
 
-`app.json` has `"owner": "womensfantasyfootball"`, the Expo organization the app belongs to.
+`app.json` has `"owner": "womens-fantasy-football"`, the Expo organization the app belongs to.
