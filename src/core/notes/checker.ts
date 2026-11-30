@@ -1,3 +1,4 @@
+import { LEVELS } from '../levels';
 import type { Note, NoteInput } from '../types';
 
 const BANNED = /\b(bet|bets|betting|odds|spread|parlay|lock of the week|sportsbook|wager)\b/i;
@@ -26,6 +27,6 @@ export function checkNote(note: Note, input: NoteInput): CheckResult {
     if (!allowed.has(n)) problems.push(`unverified number: ${m[0]}`);
   }
 
-  if (note.body.split(/\s+/).length > 60) problems.push('too long');
+  if (note.body.split(/\s+/).length > LEVELS[input.guidance].maxWords) problems.push('too long');
   return { ok: problems.length === 0, problems };
 }

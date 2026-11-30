@@ -1,9 +1,16 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NoteCard } from '@/components/note-card';
+import { HuddleZone } from '@/components/huddle-zone';
+import { LeagueNotes } from '@/components/league-notes';
+import { LeagueSwitcher } from '@/components/league-switcher';
+import { StartChecklist } from '@/components/start-checklist';
 import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, Subtitle, Title } from '@/components/ui';
-import type { Guidance, Profile, ScoringFormat } from '@/core/types';
+import { flags } from '@/config/flags';
+import { hasSeasonPass } from '@/config/services';
+import { LEVEL_ORDER, LEVELS } from '@/core/levels';
+import type { Profile, ScoringFormat } from '@/core/types';
 import { useAppState } from '@/state/app-state';
 
 const SCORING: { key: ScoringFormat; label: string }[] = [
@@ -11,14 +18,9 @@ const SCORING: { key: ScoringFormat; label: string }[] = [
   { key: 'half', label: 'Half-PPR' },
   { key: 'standard', label: 'Standard' },
 ];
-const GUIDANCE: { key: Guidance; label: string }[] = [
-  { key: 'coach', label: 'Coach me closely' },
-  { key: 'tiny', label: 'Just the tiny notes' },
-  { key: 'big', label: 'Only the big stuff' },
-];
 
 export default function Home() {
-  const { profile, saveProfile, notes, talk, week } = useAppState();
+  const { profile, saveProfile, allNotes, activeLeague, players, user, week } = useAppState();
   const [draft, setDraft] = useState<Profile>(profile);
   const [editing, setEditing] = useState(!profile.firstName);
 
@@ -27,7 +29,9 @@ export default function Home() {
   return (
     <Screen>
       <Title>{greeting}</Title>
-      <Subtitle>{week ? `Week ${week}` : ''}{profile.leagueName ? ` · ${profile.leagueName}` : ''}</Subtitle>
+      <Subtitle>{week ? `Week ${week}` : ''} · {activeLeague.name}</Subtitle>
+
+      <AccountCard />
 
       {editing ? (
         <Card tone="forest">
@@ -50,33 +54,94 @@ export default function Home() {
           </Row>
           <Label onDark>How much guidance do you want?</Label>
           <Row>
-            {GUIDANCE.map((g) => (
-              <Pill key={g.key} radio label={g.label} selected={draft.guidance === g.key} onPress={() => setDraft({ ...draft, guidance: g.key })} />
+            {LEVEL_ORDER.map((g) => (
+              <Pill key={g} radio label={LEVELS[g].label} selected={draft.guidance === g} onPress={() => setDraft({ ...draft, guidance: g })} />
             ))}
           </Row>
+          <View style={{ gap: 4 }}>
+            {LEVEL_ORDER.map((g) => (
+              <Body key={g} onDark>
+                {draft.guidance === g ? '● ' : '○ '}
+                {LEVELS[g].label}: {LEVELS[g].description}
+              </Body>
+            ))}
+          </View>
           <Button
             label="Save & make it mine →"
             onPress={() => {
               saveProfile(draft);
               setEditing(false);
+              router.push('/leagues');
             }}
           />
         </Card>
       ) : (
-        <Button kind="secondary" label="Edit my settings" onPress={() => setEditing(true)} />
+        <Row>
+          <Button
+            kind="secondary"
+            label="Edit my settings"
+            onPress={() => {
+              setDraft(profile);
+              setEditing(true);
+            }}
+          />
+          <Button kind="secondary" label="Your leagues →" onPress={() => router.push('/leagues')} />
+          <Button kind="secondary" label="Import a roster" onPress={() => router.push('/import-roster')} />
+        </Row>
       )}
 
-      {notes.map((n) => (
-        <NoteCard key={n.playerId} note={n} />
-      ))}
+      <LeagueSwitcher />
 
-      {talk[0] && (
-        <Card tone="forest">
-          <Chip tone="gold">HUDDLE TALK PREVIEW</Chip>
-          <CardTitle onDark>“{talk[0].line}”</CardTitle>
-          <Body onDark>Drop that in the league chat. You’ll sound like you’ve been watching film all week.</Body>
-        </Card>
-      )}
+      <StartChecklist league={activeLeague} notes={allNotes} players={players} />
+
+      <Title>Your notes</Title>
+      <Subtitle>{LEVELS[user.guidance].label} · change it in settings</Subtitle>
+      <LeagueNotes notes={allNotes} guidance={user.guidance} />
+
+      <Title>Huddle Zone</Title>
+      <Subtitle>How to talk football this week.</Subtitle>
+      <HuddleZone compact />
+
+      <SeasonPassCard />
     </Screen>
+  );
+}
+
+function AccountCard() {
+  const { account, signIn, signOut } = useAppState();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+
+  if (account) {
+    return (
+      <Row>
+        <Body>Signed in as {account.name} (preview)</Body>
+        <Button kind="secondary" label="Sign out" onPress={signOut} />
+      </Row>
+    );
+  }
+  return (
+    <Card tone="cream">
+      <Chip tone="butter">PREVIEW · NOT REAL SIGN-IN YET</Chip>
+      <CardTitle>Log in or sign up</CardTitle>
+      <Input placeholder="Your name" value={name} onChangeText={setName} />
+      <Input placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Button label="Continue" onPress={() => name.trim() && signIn({ name: name.trim(), email: email.trim() })} />
+      <Body>Nothing is sent anywhere yet — this only lives on your phone until real accounts are switched on.</Body>
+    </Card>
+  );
+}
+
+function SeasonPassCard() {
+  const [tapped, setTapped] = useState(false);
+  const unlocked = hasSeasonPass();
+  return (
+    <Card tone="forest">
+      <Chip tone="gold">SEASON PASS</Chip>
+      <CardTitle onDark>$34.99 / year</CardTitle>
+      <Body onDark>Weekly notes on every player, all your leagues, the 5-minute setup and Huddle Zone. Renews each August.</Body>
+      <Button label={tapped ? 'Unlocked free during preview 🎉' : 'Subscribe'} onPress={() => setTapped(true)} />
+      {flags.subscriptions === 'off' && unlocked && <Body onDark>Everything is unlocked free while we’re in preview.</Body>}
+    </Card>
   );
 }

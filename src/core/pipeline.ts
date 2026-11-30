@@ -57,7 +57,7 @@ export async function buildNotes(
       // Never show an unchecked note: fall back to the plain template.
       note = await fallback.write(input);
     }
-    notes.push(note);
+    notes.push({ ...note, projectedPoints: points, reasons: input.signals.map((s) => s.fact) });
   }
 
   const order = { bye: 0, check: 1, start: 2, sit: 3 } as const;

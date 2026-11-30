@@ -40,6 +40,11 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "owner": "womens-fantasy-football"
+    "owner": "womens-fantasy-football",
+    "extra": {
+      "eas": {
+        "projectId": "32fc7e4e-5cc6-4207-af02-1831bba193b5"
+      }
+    }
   }
 }

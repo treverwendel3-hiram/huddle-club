@@ -2,7 +2,10 @@ export type Position = 'QB' | 'RB' | 'WR' | 'TE' | 'K' | 'DST';
 export type ScoringFormat = 'ppr' | 'half' | 'standard';
 export type Guidance = 'coach' | 'tiny' | 'big';
 export type InjuryStatus = 'healthy' | 'questionable' | 'doubtful' | 'out';
-export type Slot = 'starter' | 'bench' | 'ir';
+export type Platform = 'sleeper' | 'espn' | 'yahoo' | 'other';
+/** Starting lineup spots. RB/WR have two each. */
+export type StarterSlot = 'QB' | 'RB1' | 'RB2' | 'WR1' | 'WR2' | 'TE' | 'FLEX' | 'K' | 'DST';
+export type Slot = StarterSlot | 'bench' | 'ir';
 
 export interface Player {
   id: string;
@@ -22,6 +25,11 @@ export interface StatLine {
   recYds?: number;
   recTd?: number;
   fumblesLost?: number;
+  /** Kickers */
+  fg?: number;
+  xp?: number;
+  /** Team defense: projected fantasy points, already scored */
+  dstPts?: number;
 }
 
 export interface WeeklyProjection {
@@ -47,13 +55,36 @@ export interface PlayerContext {
   /** Actual minus projected points, last few games */
   recentVsProjection?: number[];
   roleChange?: string;
+  /** Points his team is expected to score this week (implied team total) */
+  impliedTeamTotal?: number;
 }
 
+/** The "Make it yours" form: user fields + the active league's name and scoring. */
 export interface Profile {
   firstName: string;
   leagueName: string;
   scoring: ScoringFormat;
   guidance: Guidance;
+}
+
+/** User-level settings, shared by all leagues. */
+export interface User {
+  firstName: string;
+  guidance: Guidance;
+}
+
+export interface League {
+  id: string;
+  name: string;
+  platform: Platform;
+  scoring: ScoringFormat;
+  roster: RosterEntry[];
+}
+
+/** Preview-only sign-in. No real auth yet. */
+export interface Account {
+  name: string;
+  email: string;
 }
 
 export interface RosterEntry {
@@ -72,6 +103,7 @@ export interface Signal {
     | 'weather'
     | 'role'
     | 'form'
+    | 'vegas'
     | 'bye';
   /** Higher = more important; used to keep the top 2–3 */
   weight: number;
@@ -102,6 +134,9 @@ export interface Note {
   /** Signals the note was built from, stored for tracing a bad call */
   signalsUsed: Signal['kind'][];
   writer: 'template' | 'claude';
+  /** Set by the pipeline: projected points and the plain-English reasons */
+  projectedPoints?: number;
+  reasons?: string[];
 }
 
 export interface TalkingPoint {

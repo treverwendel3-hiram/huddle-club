@@ -8,7 +8,10 @@ import { AppStateProvider } from '@/state/app-state';
 
 SplashScreen.preventAutoHideAsync();
 
-const icon = (emoji: string) => () => <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+const icon = (emoji: string) => {
+  const TabIcon = () => <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+  return TabIcon;
+};
 
 export default function RootLayout() {
   useEffect(() => {
@@ -28,9 +31,10 @@ export default function RootLayout() {
           tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
         }}>
         <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('🏠') }} />
+        <Tabs.Screen name="leagues" options={{ title: 'Leagues', tabBarIcon: icon('🏆') }} />
         <Tabs.Screen name="lineup" options={{ title: 'Lineup', tabBarIcon: icon('🏈') }} />
-        <Tabs.Screen name="talk" options={{ title: 'Talk', tabBarIcon: icon('💬') }} />
-        <Tabs.Screen name="guide" options={{ title: 'Guide', tabBarIcon: icon('⚡') }} />
+        <Tabs.Screen name="huddle" options={{ title: 'Huddle', tabBarIcon: icon('💬') }} />
+        <Tabs.Screen name="import-roster" options={{ title: 'Import', tabBarItemStyle: { display: 'none' } }} />
       </Tabs>
     </AppStateProvider>
   );

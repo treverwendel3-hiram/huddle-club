@@ -1,5 +1,21 @@
-import type { Note, NoteInput } from '../types';
+import { LEVELS } from '../levels';
+import type { Lean, Note, NoteInput, Signal } from '../types';
 import { CHIP, type NoteWriter } from './writer';
+
+/** Plain-English explanations, used by levels with `explainJargon`. */
+const JARGON_BY_LEAN: Partial<Record<Lean, string>> = {
+  check: 'A game-time decision means he may or may not play; teams post who is out about 90 minutes before kickoff.',
+};
+const JARGON_BY_SIGNAL: Partial<Record<Signal['kind'], string>> = {
+  bye: 'A bye week is his team’s week off.',
+  health: 'Questionable means he might not play; ruled out means he won’t.',
+  usage: 'His share is how often the ball goes his way; more chances usually means more points.',
+  matchup: 'The matchup is the defense he faces; easier defenses give up more points.',
+  form: 'His projection is the experts’ guess at his points; beating it is a good sign.',
+  role: 'A bigger role means more chances with the ball.',
+  weather: 'Strong wind makes long throws harder.',
+  vegas: 'His team’s expected score hints at how many points there are to go around.',
+};
 
 /** Free, no-AI writer: stitches the top signals into a short note. */
 export class TemplateWriter implements NoteWriter {
@@ -7,15 +23,16 @@ export class TemplateWriter implements NoteWriter {
 
   async write(input: NoteInput): Promise<Note> {
     const { player, lean, signals, guidance, projectedPoints } = input;
-    const last = player.name.split(' ').slice(-1)[0];
-    const keep = guidance === 'big' ? 1 : guidance === 'tiny' ? 2 : 3;
-    const facts = signals.slice(0, keep).map((s) => s.fact);
+    const level = LEVELS[guidance];
+    const last = player.position === 'DST' ? player.name : player.name.split(' ').slice(-1)[0];
+    const used = signals.slice(0, level.reasons);
+    const facts = used.map((s) => s.fact);
 
     const headline = {
       start: `Start ${player.name}.`,
       sit: `Bench ${player.name} this week.`,
       check: `${player.name} is a game-time decision.`,
-      bye: `${player.name} is on bye — swap him out.`,
+      bye: `${player.name} is out this week — swap him out.`,
     }[lean];
 
     const opener = {
@@ -25,12 +42,15 @@ export class TemplateWriter implements NoteWriter {
       bye: '',
     }[lean];
 
-    const coaching =
-      guidance === 'coach' && lean === 'check'
-        ? ' Inactives come out about 90 minutes before kickoff — check back then.'
-        : '';
-
-    const body = [opener, ...facts].filter(Boolean).join(' ') + coaching;
+    let body: string;
+    if (level.oneLine) {
+      body = facts[0] ?? opener;
+    } else {
+      const jargon = level.explainJargon
+        ? [JARGON_BY_LEAN[lean], ...used.map((s) => JARGON_BY_SIGNAL[s.kind])].filter(Boolean).slice(0, 2)
+        : [];
+      body = [opener, ...facts, ...(jargon.length ? [`Plain English: ${jargon.join(' ')}`] : [])].filter(Boolean).join(' ');
+    }
 
     return {
       playerId: player.id,
@@ -39,7 +59,7 @@ export class TemplateWriter implements NoteWriter {
       chip: CHIP[lean],
       headline,
       body,
-      signalsUsed: signals.slice(0, keep).map((s) => s.kind),
+      signalsUsed: used.map((s) => s.kind),
       writer: 'template',
     };
   }

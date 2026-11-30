@@ -6,7 +6,7 @@ import type { Lean, PlayerContext, Position, Signal } from './types';
  */
 export function computeSignals(ctx: PlayerContext, position: Position): Signal[] {
   const out: Signal[] = [];
-  const posLabel = position === 'RB' ? 'running backs' : position === 'QB' ? 'quarterbacks' : position === 'TE' ? 'tight ends' : 'receivers';
+  const posLabel = { QB: 'quarterbacks', RB: 'running backs', WR: 'receivers', TE: 'tight ends', K: 'kickers', DST: 'defenses' }[position];
 
   if (ctx.onBye) {
     out.push({ kind: 'bye', weight: 100, fact: "His team is on bye this week, so he'll score 0 if he stays in.", numbers: [0] });
@@ -66,7 +66,41 @@ export function computeSignals(ctx: PlayerContext, position: Position): Signal[]
     if (below >= 3) out.push({ kind: 'form', weight: 38, fact: `He has fallen short of his projection in ${below} of his last ${r.length} games.`, numbers: [below, r.length] });
   }
 
+  if (ctx.impliedTeamTotal != null && position !== 'DST') {
+    const t = ctx.impliedTeamTotal;
+    if (t >= 26) {
+      out.push({ kind: 'vegas', weight: 42, fact: `His team is expected to score about ${t} points, one of the higher totals this week.`, numbers: [t] });
+    } else if (t <= 19) {
+      out.push({ kind: 'vegas', weight: 40, fact: `His team is expected to score only about ${t} points, one of the lower totals this week.`, numbers: [t] });
+    }
+  }
+
   return out.sort((a, b) => b.weight - a.weight);
+}
+
+/** One side of a head-to-head: a player with his computed call and reasons. */
+export interface CompareSide {
+  name: string;
+  lean: Lean;
+  points: number;
+  /** Signal facts, strongest first (from computeSignals) */
+  facts: string[];
+}
+
+/**
+ * "Start A over B" for two players fighting over one lineup spot.
+ * The winner is decided in code (availability, then projected points) and the
+ * line only reuses existing signal facts — nothing new is invented.
+ */
+export function compareStart(a: CompareSide, b: CompareSide): { winner: 'a' | 'b'; line: string } {
+  const out = (s: CompareSide) => s.lean === 'bye';
+  const winner = out(a) !== out(b) ? (out(a) ? 'b' : 'a') : a.points >= b.points ? 'a' : 'b';
+  const [w, l] = winner === 'a' ? [a, b] : [b, a];
+  const last = (s: CompareSide) => s.name.split(' ').slice(-1)[0];
+  const parts = [`Start ${w.name} over ${l.name} (${w.points} vs ${l.points} projected points).`];
+  if (w.facts[0]) parts.push(`${last(w)}: ${w.facts[0]}`);
+  if (l.facts[0]) parts.push(`${last(l)}: ${l.facts[0]}`);
+  return { winner, line: parts.join(' ') };
 }
 
 /** The call itself is made in code from projections + status — never by the AI. */

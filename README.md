@@ -17,7 +17,9 @@ Your sister on iPhone: install **Expo Go** from the App Store and scan the QR co
 
 | Path | What |
 | --- | --- |
-| `src/app/` | Screens: Home, Lineup, Talk, Guide |
+| `src/app/` | Screens: Home (setup, notes, 5-minute setup, Huddle Zone, Season Pass), Leagues, Lineup, Huddle, Import (`import-roster`) |
+| `src/core/levels.ts` | Advice levels (coach / tiny / big): labels, descriptions and rules in one place |
+| `src/core/league.ts` | Lineup slots, platforms, moving players, "start A over B" close calls |
 | `src/components/ui.tsx` | Cards, chips, pills, buttons in the brand style |
 | `src/constants/theme.ts` | Color palette from the prototype |
 | `src/core/stats/` | `StatsProvider` interface + `MockStats` (fake week 12 data) |
