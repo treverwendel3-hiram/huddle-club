@@ -24,6 +24,9 @@ Trever, solo, nights and weekends. Tests on Android. Brandy reviews on iPhone vi
 ## Mock data
 `src/core/stats/mock-data.ts` — week 12, real player names, made-up numbers.
 
+## Before going public (launch checklist)
+- **Turn Supabase "Confirm email" back ON** (Authentication → Sign In / Providers → Email). It was switched off 2026-11-30 for testing only. When re-enabling: set up a real SMTP sender (built-in mailer is rate-limited), set Site URL / redirect URLs so the confirm link opens the app (`huddleclub://`), and make sure the app handles the "check your email" state.
+
 ## Next steps
 1. Run on Android (`npx expo start`, press `a`), get Brandy's feedback via Expo Go.
 2. Save profile/roster on device, then Supabase auth + tables.
