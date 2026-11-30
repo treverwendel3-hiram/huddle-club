@@ -1,18 +1,37 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { Text } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Brand } from '@/constants/theme';
+import { AppStateProvider } from '@/state/app-state';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+const icon = (emoji: string) => () => <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+
+export default function RootLayout() {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <AppStateProvider>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: { backgroundColor: Brand.forest, borderTopWidth: 0, height: 64 },
+          tabBarActiveTintColor: Brand.ink,
+          tabBarInactiveTintColor: Brand.offWhite,
+          tabBarActiveBackgroundColor: Brand.lavender,
+          tabBarItemStyle: { borderRadius: 14, margin: 6 },
+          tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
+        }}>
+        <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('🏠') }} />
+        <Tabs.Screen name="lineup" options={{ title: 'Lineup', tabBarIcon: icon('🏈') }} />
+        <Tabs.Screen name="talk" options={{ title: 'Talk', tabBarIcon: icon('💬') }} />
+        <Tabs.Screen name="guide" options={{ title: 'Guide', tabBarIcon: icon('⚡') }} />
+      </Tabs>
+    </AppStateProvider>
   );
 }

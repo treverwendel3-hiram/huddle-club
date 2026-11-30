@@ -1,56 +1,43 @@
-# Welcome to your Expo app 👋
+# Huddle Club
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Fantasy football companion app for women. Expo (React Native) for Android, iOS and web.
 
-## Get started
+Everything runs on **free mock data** today. Each paid service has a stand-in behind a swappable connector, switched in `src/config/flags.ts`.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # press "a" for Android, "w" for web
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Your sister on iPhone: install **Expo Go** from the App Store and scan the QR code, or open the web link.
 
-### Other setup steps
+## Where things live
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Path | What |
+| --- | --- |
+| `src/app/` | Screens: Home, Lineup, Talk, Guide |
+| `src/components/ui.tsx` | Cards, chips, pills, buttons in the brand style |
+| `src/constants/theme.ts` | Color palette from the prototype |
+| `src/core/stats/` | `StatsProvider` interface + `MockStats` (fake week 12 data) |
+| `src/core/signals.ts` | Start/sit call + reason signals (the "why") — plain code |
+| `src/core/notes/` | `NoteWriter` interface, `TemplateWriter` (free), `ClaudeWriter` (server only), `checker` |
+| `src/core/pipeline.ts` | feed → points → call → signals → writer → checker |
+| `src/config/` | Feature flags + the one place that picks mock vs real |
+| `supabase/schema.sql` | Database tables + row-level security |
 
-## Learn more
+## Switching on paid pieces
 
-To learn more about developing your project with Expo, look at the following resources:
+| Piece | Now | Later |
+| --- | --- | --- |
+| Stats | `MockStats` | Add `vendor-stats.ts` implementing `StatsProvider`; set `flags.stats = 'vendor'` |
+| Notes | `TemplateWriter` | Supabase scheduled function runs `buildNotes` with `ClaudeWriter`, saves to `notes` table |
+| Backend | In-memory state | Supabase: run `schema.sql`, set `flags.backend = 'supabase'` |
+| Subscriptions | Off (all unlocked) | RevenueCat entitlement `season_pass`; webhook updates `entitlements`; set `flags.subscriptions = 'revenuecat'` |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+API keys (stats vendor, Anthropic) live only on the server, never in the app.
 
-## Join the community
+## Expo organization
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`app.json` has `"owner": "huddle-club"`. Create that organization on expo.dev before running `eas` commands, or change the owner.

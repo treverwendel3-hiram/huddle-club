@@ -1,55 +1,29 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Huddle Club brand palette, sampled from the design prototype.
+ * Hex values are approximate (taken from a screenshot) — swap in the
+ * exact values from the design file when available.
  */
-
 import '@/global.css';
 
-import { Platform } from 'react-native';
-
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+export const Brand = {
+  forest: '#183C2C', // hero card, tab bar, dark cards
+  gold: '#E8B44A', // selected pills, primary buttons, Huddle Talk chip
+  lavender: '#E6E7FC', // page background, unselected pills
+  lavenderCard: '#DCDDF9', // advice cards
+  lavenderBorder: '#C9CBF2',
+  cream: '#FCF4E4', // inputs, alert cards
+  creamBorder: '#EDE2C8',
+  sand: '#ECE8CE', // secondary buttons
+  mint: '#C8ECD4', // "Start him" chip
+  butter: '#ECE48C', // "Check" / "Bye week" chips
+  ink: '#1A2A1E', // main text on light backgrounds
+  inkSoft: '#3E4A42',
+  chipBrown: '#443300', // text on butter chips
+  offWhite: '#F5FBF6', // text on forest green
+  offWhiteSoft: '#C9D8CE',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+export const Radius = { pill: 999, card: 20, input: 10 } as const;
 
 export const Spacing = {
   half: 2,
@@ -61,5 +35,4 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const MaxContentWidth = 760;
