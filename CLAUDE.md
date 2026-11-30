@@ -1,0 +1,31 @@
+# Huddle Club — context for Claude Code
+
+Also read `AGENTS.md` (Expo rules) and `README.md` (how to run, file map).
+
+## The product
+Fantasy football companion app for women (designed by Brandy, Trever's sister). Not a league: she keeps her league on Sleeper/ESPN/Yahoo and adds her players here by hand. She gets tiny, plain-English notes on only her players.
+Planning hub (costs, vendors, decisions): https://claude.ai/artifact/L9vMx81RZ8GQZ25b1r8SNh
+
+## Who builds it
+Trever, solo, nights and weekends. Tests on Android. Brandy reviews on iPhone via Expo Go or web. Keep answers short unless he asks for more.
+
+## Decisions so far
+- Stack: Expo (SDK 58, expo-router, TypeScript). Expo org slug: `womens-fantasy-football`.
+- Backend later: Supabase (`supabase/schema.sql`, row-level security; notes only for active Season Pass).
+- Subscriptions later: RevenueCat, entitlement `season_pass`, $34.99 yearly auto-renew timed to August. Store billing in-app; web checkout maybe later.
+- Build before paying: every paid piece has a free stand-in, switched in `src/config/flags.ts`.
+- Notes pipeline (`src/core/pipeline.ts`): projections → lean decided in CODE → reason signals in CODE → writer → checker. The AI never predicts and may only use the given facts.
+- Notes are made per player per week (not per user); runs server-side in production.
+- AI: Claude Haiku 5.5 via `ClaudeWriter`, server only, off for now. Never put API keys in the app.
+- Stats vendor: not chosen. Candidates: FantasyPros (commercial), SportsDataIO, PFF/RotoBaller. Personal-use keys are not allowed in the paid app.
+- v1 scope: Home (setup + notes), Lineup, Talk, Guide. Later: screenshot import, College Corner, League, Moves.
+- Brand colors in `src/constants/theme.ts` (sampled from Brandy's prototype; approximate).
+
+## Mock data
+`src/core/stats/mock-data.ts` — week 12, real player names, made-up numbers.
+
+## Next steps
+1. Run on Android (`npx expo start`, press `a`), get Brandy's feedback via Expo Go.
+2. Save profile/roster on device, then Supabase auth + tables.
+3. Paywall screen + RevenueCat sandbox.
+4. Notes test run: Brandy's 30–50 example notes, ~20 players from a past week, she grades them.
