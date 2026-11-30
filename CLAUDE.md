@@ -26,6 +26,8 @@ Trever, solo, nights and weekends. Tests on Android. Brandy reviews on iPhone vi
 
 ## Before going public (launch checklist)
 - **Turn Supabase "Confirm email" back ON** (Authentication → Sign In / Providers → Email). It was switched off 2026-11-30 for testing only. When re-enabling: set up a real SMTP sender (built-in mailer is rate-limited), set Site URL / redirect URLs so the confirm link opens the app (`huddleclub://`), and make sure the app handles the "check your email" state.
+- **Yahoo Fantasy connection**: OAuth via a Yahoo Developer app; server-side token exchange in a Supabase Edge Function (secret never in the app); import her roster and opponent rosters.
+  - Related import work: **Sleeper** (public read-only API by league ID, no auth; easy), **ESPN** (public leagues only without her cookies; private leagues need espn_s2/SWID, avoid).
 
 ## Next steps
 1. Run on Android (`npx expo start`, press `a`), get Brandy's feedback via Expo Go.
