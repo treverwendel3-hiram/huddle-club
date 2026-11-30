@@ -146,3 +146,11 @@ export interface TalkingPoint {
   line: string;
   context: string;
 }
+
+/** This week's opponent in one of her leagues (pasted in by hand for now). */
+export interface Matchup {
+  leagueId: string;
+  week: number;
+  opponentName: string;
+  roster: RosterEntry[];
+}

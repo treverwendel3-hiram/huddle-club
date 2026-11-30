@@ -6,7 +6,7 @@ import { backendEnabled, supabase } from '@/core/backend/supabase';
 import { moveInRoster, openSlotFor, placeAll } from '@/core/league';
 import { notesForLevel } from '@/core/levels';
 import { buildNotes } from '@/core/pipeline';
-import type { Account, League, Note, Platform, Player, Profile, RosterEntry, ScoringFormat, Slot, TalkingPoint, User } from '@/core/types';
+import type { Account, League, Matchup, Note, Platform, Player, Profile, RosterEntry, ScoringFormat, Slot, TalkingPoint, User } from '@/core/types';
 
 export type ImportTarget = { leagueId: string } | { name: string; platform: Platform; scoring: ScoringFormat };
 
@@ -60,6 +60,11 @@ interface AppState {
   talk: TalkingPoint[];
   week: number;
   searchPlayers: (q: string) => Promise<Player[]>;
+
+  /** This week's opponent per league (Huddle → Talk to your opponent) */
+  matchups: Matchup[];
+  setMatchup: (m: Matchup) => void;
+  clearMatchup: (leagueId: string, week: number) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -131,11 +136,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [talk, setTalk] = useState<TalkingPoint[]>([]);
   const [week, setWeek] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [matchups, setMatchups] = useState<Matchup[]>([]);
 
   // Backend: signed-in user id, and the last snapshot written to Supabase.
   const userIdRef = useRef<string | null>(null);
   const syncedLeagues = useRef<League[] | null>(null);
   const syncedUser = useRef<User | null>(null);
+  const syncedMatchups = useRef<Matchup[] | null>(null);
 
   const activeLeague = leagues.find((l) => l.id === activeLeagueId) ?? leagues[0] ?? NO_LEAGUE;
 
@@ -147,6 +154,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       userIdRef.current = uid;
       syncedLeagues.current = null;
       syncedUser.current = null;
+      syncedMatchups.current = null;
+      setMatchups([]);
       if (!uid) {
         setAccount(null);
         setUser(DEFAULT_USER);
@@ -167,12 +176,42 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         setSyncError(e instanceof Error ? e.message : String(e));
       }
+      // Matchups load separately so a missing table (migration not run yet) doesn't block sign-in.
+      try {
+        const ms = await remote.loadMatchups();
+        if (userIdRef.current !== uid) return;
+        syncedMatchups.current = ms;
+        setMatchups(ms);
+      } catch {
+        syncedMatchups.current = null;
+      }
     };
     supabase.auth.getSession().then(({ data }) => onSession(data.session?.user.id ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       onSession(s?.user.id ?? null);
     });
     return () => sub.subscription.unsubscribe();
+  }, []);
+
+  // Backend: write matchup changes through (same debounce as leagues).
+  useEffect(() => {
+    const prev = syncedMatchups.current;
+    if (!supabase || !prev || prev === matchups) return;
+    const t = setTimeout(() => {
+      syncedMatchups.current = matchups;
+      remote
+        .syncMatchups(prev, matchups)
+        .then(() => setSyncError(null))
+        .catch((e) => setSyncError(e instanceof Error ? e.message : String(e)));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [matchups]);
+
+  const setMatchup = useCallback((m: Matchup) => {
+    setMatchups((ms) => [...ms.filter((x) => !(x.leagueId === m.leagueId && x.week === m.week)), m]);
+  }, []);
+  const clearMatchup = useCallback((leagueId: string, wk: number) => {
+    setMatchups((ms) => ms.filter((x) => !(x.leagueId === leagueId && x.week === wk)));
   }, []);
 
   // Backend: write league/roster changes through (debounced so typing a name isn't a write per key).
@@ -354,6 +393,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     hiddenCount: hidden,
     talk,
     week,
+    matchups,
+    setMatchup,
+    clearMatchup,
     searchPlayers,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -1,4 +1,4 @@
-import type { Guidance, League, Note, Platform, RosterEntry, ScoringFormat, Slot, TalkingPoint, User } from '../types';
+import type { Guidance, League, Matchup, Note, Platform, RosterEntry, ScoringFormat, Slot, TalkingPoint, User } from '../types';
 import { supabase } from './supabase';
 
 /**
@@ -230,4 +230,47 @@ export async function deleteTalk(id: number) {
 export async function saveTalk(week: number, points: TalkingPoint[]) {
   const { error } = await db().from('talking_points').insert(points.map((p) => ({ week, line: p.line, context: p.context })));
   if (error) throw error;
+}
+
+// ─── Matchups (this week's opponent per league) ─────────────────────────
+
+type MatchupRow = { league_id: string; week: number; opponent_name: string; opponent_roster: RosterEntry[] };
+
+export async function loadMatchups(): Promise<Matchup[]> {
+  const { data, error } = await db().from('matchups').select('league_id, week, opponent_name, opponent_roster');
+  if (error) throw error;
+  return (data as MatchupRow[]).map((m) => ({
+    leagueId: m.league_id,
+    week: m.week,
+    opponentName: m.opponent_name,
+    roster: m.opponent_roster ?? [],
+  }));
+}
+
+const matchupKey = (m: Pick<Matchup, 'leagueId' | 'week'>) => `${m.leagueId}:${m.week}`;
+
+/** Writes the difference between two snapshots of her matchups. */
+export async function syncMatchups(prev: Matchup[], next: Matchup[]) {
+  const c = db();
+  const prevByKey = new Map(prev.map((m) => [matchupKey(m), m]));
+  const nextKeys = new Set(next.map(matchupKey));
+
+  for (const m of prev.filter((p) => !nextKeys.has(matchupKey(p)))) {
+    const { error } = await c.from('matchups').delete().eq('league_id', m.leagueId).eq('week', m.week);
+    if (error) throw error;
+  }
+  const changed = next.filter((m) => prevByKey.get(matchupKey(m)) !== m);
+  if (changed.length) {
+    const { error } = await c.from('matchups').upsert(
+      changed.map((m) => ({
+        league_id: m.leagueId,
+        week: m.week,
+        opponent_name: m.opponentName,
+        opponent_roster: m.roster,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: 'league_id,week' },
+    );
+    if (error) throw error;
+  }
 }
