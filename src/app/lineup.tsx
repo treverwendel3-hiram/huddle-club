@@ -166,7 +166,7 @@ export default function Lineup() {
             </Pressable>
           );
         })}
-        <Button kind="secondary" label="Import a whole roster →" onPress={() => router.push('/import-roster')} />
+        <Button kind="secondary" label="Import a whole roster →" onPress={() => router.navigate('/import-roster')} />
       </Card>
       <View style={{ height: 8 }} />
     </Screen>

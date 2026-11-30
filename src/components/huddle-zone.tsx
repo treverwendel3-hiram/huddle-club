@@ -31,7 +31,7 @@ export function HuddleZone({ compact }: { compact?: boolean }) {
             {meaning}
           </Body>
         ))}
-        {compact && <Button kind="secondary" label="All talking points & terms →" onPress={() => router.push('/huddle')} />}
+        {compact && <Button kind="secondary" label="All talking points & terms →" onPress={() => router.navigate('/huddle')} />}
       </Card>
     </>
   );

@@ -106,7 +106,7 @@ export default function Import() {
                   importPlayers(unique, target === 'active' ? { leagueId: activeLeague.id } : { name: newName.trim(), platform });
                   setText('');
                   setResults(null);
-                  router.push('/lineup');
+                  router.navigate('/lineup');
                 }}
               />
             </>

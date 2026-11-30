@@ -15,6 +15,7 @@ export default function Leagues() {
 
   return (
     <Screen>
+      <Button kind="secondary" label="← Home" onPress={() => router.navigate('/')} />
       <Title>Your leagues</Title>
       <Subtitle>
         Week {week} · {LEVELS[user.guidance].label}
@@ -44,7 +45,7 @@ export default function Leagues() {
                 label="Open lineup →"
                 onPress={() => {
                   setActiveLeague(l.id);
-                  router.push('/lineup');
+                  router.navigate('/lineup');
                 }}
               />
             </Card>
@@ -53,7 +54,7 @@ export default function Leagues() {
         );
       })}
 
-      <Button kind="secondary" label="+ Import another league" onPress={() => router.push('/import-roster')} />
+      <Button kind="secondary" label="+ Import another league" onPress={() => router.navigate('/import-roster')} />
     </Screen>
   );
 }

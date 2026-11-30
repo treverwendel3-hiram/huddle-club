@@ -71,7 +71,7 @@ export default function Home() {
             onPress={() => {
               saveProfile(draft);
               setEditing(false);
-              router.push('/leagues');
+              router.navigate('/leagues');
             }}
           />
         </Card>
@@ -85,8 +85,8 @@ export default function Home() {
               setEditing(true);
             }}
           />
-          <Button kind="secondary" label="Your leagues →" onPress={() => router.push('/leagues')} />
-          <Button kind="secondary" label="Import a roster" onPress={() => router.push('/import-roster')} />
+          <Button kind="secondary" label="Your leagues →" onPress={() => router.navigate('/leagues')} />
+          <Button kind="secondary" label="Import a roster" onPress={() => router.navigate('/import-roster')} />
         </Row>
       )}
 
