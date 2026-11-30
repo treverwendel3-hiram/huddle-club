@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { getNoteWriter, getStatsProvider } from '@/config/services';
+import * as remote from '@/core/backend/store';
+import { backendEnabled, supabase } from '@/core/backend/supabase';
 import { moveInRoster, openSlotFor, placeAll } from '@/core/league';
 import { notesForLevel } from '@/core/levels';
 import { buildNotes } from '@/core/pipeline';
@@ -14,11 +16,22 @@ interface AppState {
   profile: Profile;
   saveProfile: (p: Profile) => void;
 
+  /** True when Supabase is configured: real sign-in and saved data */
+  backend: boolean;
   account: Account | null;
+  /** Preview-only sign-in (no backend) */
   signIn: (a: Account) => void;
+  /** Real email + password auth (backend). Returns an error or info message. */
+  signUpWithEmail: (email: string, password: string) => Promise<string | null>;
+  signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signOut: () => void;
+  isAdmin: boolean;
+  /** Last error saving to the backend, if any */
+  syncError: string | null;
 
   leagues: League[];
+  /** False for a new account with no leagues yet (activeLeague is then a blank placeholder) */
+  hasLeagues: boolean;
   activeLeague: League;
   setActiveLeague: (id: string) => void;
   addLeague: (name: string, platform: Platform, scoring?: ScoringFormat) => string;
@@ -95,13 +108,21 @@ const DEMO_LEAGUES: League[] = [
   },
 ];
 
-const newId = () => `league-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+/** Random v4-style UUID (ids only; not for security). Works for Supabase uuid columns. */
+const newId = () =>
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+
+const NO_LEAGUE: League = { id: '', name: 'No league yet', platform: 'other', scoring: 'ppr', roster: [] };
+const DEFAULT_USER: User = { firstName: '', guidance: 'coach' };
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const stats = useMemo(() => getStatsProvider(), []);
   const writer = useMemo(() => getNoteWriter(), []);
 
-  const [user, setUser] = useState<User>({ firstName: '', guidance: 'coach' });
+  const [user, setUser] = useState<User>(DEFAULT_USER);
   const [account, setAccount] = useState<Account | null>(null);
   const [leagues, setLeagues] = useState<League[]>(DEMO_LEAGUES);
   const [activeLeagueId, setActiveLeagueId] = useState(DEMO_LEAGUES[0].id);
@@ -109,8 +130,96 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [notesByLeague, setNotesByLeague] = useState<Record<string, Note[]>>({});
   const [talk, setTalk] = useState<TalkingPoint[]>([]);
   const [week, setWeek] = useState(0);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
-  const activeLeague = leagues.find((l) => l.id === activeLeagueId) ?? leagues[0];
+  // Backend: signed-in user id, and the last snapshot written to Supabase.
+  const userIdRef = useRef<string | null>(null);
+  const syncedLeagues = useRef<League[] | null>(null);
+  const syncedUser = useRef<User | null>(null);
+
+  const activeLeague = leagues.find((l) => l.id === activeLeagueId) ?? leagues[0] ?? NO_LEAGUE;
+
+  // Backend: follow the auth session. On sign-in load her data; on sign-out go back to the demo.
+  useEffect(() => {
+    if (!supabase) return;
+    const onSession = async (uid: string | null) => {
+      if (uid === userIdRef.current) return;
+      userIdRef.current = uid;
+      syncedLeagues.current = null;
+      syncedUser.current = null;
+      if (!uid) {
+        setAccount(null);
+        setUser(DEFAULT_USER);
+        setLeagues(DEMO_LEAGUES);
+        setActiveLeagueId(DEMO_LEAGUES[0].id);
+        return;
+      }
+      try {
+        const [prof, ls] = await Promise.all([remote.loadProfile(uid), remote.loadLeagues(uid)]);
+        if (userIdRef.current !== uid) return;
+        syncedLeagues.current = ls;
+        syncedUser.current = prof.user;
+        setUser(prof.user);
+        setLeagues(ls);
+        setActiveLeagueId(ls[0]?.id ?? '');
+        setAccount({ name: prof.user.firstName || prof.email, email: prof.email, role: prof.role });
+        setSyncError(null);
+      } catch (e) {
+        setSyncError(e instanceof Error ? e.message : String(e));
+      }
+    };
+    supabase.auth.getSession().then(({ data }) => onSession(data.session?.user.id ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      onSession(s?.user.id ?? null);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  // Backend: write league/roster changes through (debounced so typing a name isn't a write per key).
+  useEffect(() => {
+    const prev = syncedLeagues.current;
+    if (!supabase || !prev || prev === leagues) return;
+    const t = setTimeout(() => {
+      syncedLeagues.current = leagues;
+      remote
+        .syncLeagues(prev, leagues)
+        .then(() => setSyncError(null))
+        .catch((e) => setSyncError(e instanceof Error ? e.message : String(e)));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [leagues]);
+
+  useEffect(() => {
+    const prev = syncedUser.current;
+    const uid = userIdRef.current;
+    if (!supabase || !prev || !uid || prev === user) return;
+    const t = setTimeout(() => {
+      syncedUser.current = user;
+      remote
+        .saveProfile(uid, user)
+        .then(() => setSyncError(null))
+        .catch((e) => setSyncError(e instanceof Error ? e.message : String(e)));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [user]);
+
+  const signUpWithEmail = useCallback(async (email: string, password: string) => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) return error.message;
+    return data.session ? null : 'Check your email to confirm your account, then log in.';
+  }, []);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return error ? error.message : null;
+  }, []);
+
+  const signOut = useCallback(() => {
+    if (supabase) supabase.auth.signOut();
+    else setAccount(null);
+  }, []);
 
   // Notes are built per league (each has its own roster and scoring).
   useEffect(() => {
@@ -168,10 +277,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const removeLeague = useCallback(
     (id: string) => {
-      if (leagues.length <= 1) return;
+      if (leagues.length <= 1 && !userIdRef.current) return;
       const rest = leagues.filter((l) => l.id !== id);
       setLeagues(rest);
-      if (id === activeLeagueId) setActiveLeagueId(rest[0].id);
+      if (id === activeLeagueId) setActiveLeagueId(rest[0]?.id ?? '');
     },
     [leagues, activeLeagueId],
   );
@@ -216,10 +325,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     user,
     profile: { firstName: user.firstName, guidance: user.guidance, leagueName: activeLeague.name, scoring: activeLeague.scoring },
     saveProfile,
+    backend: backendEnabled,
     account,
     signIn: setAccount,
-    signOut: () => setAccount(null),
+    signUpWithEmail,
+    signInWithEmail,
+    signOut,
+    isAdmin: account?.role === 'admin',
+    syncError,
     leagues,
+    hasLeagues: leagues.length > 0,
     activeLeague,
     setActiveLeague: setActiveLeagueId,
     addLeague,

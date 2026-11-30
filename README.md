@@ -35,7 +35,7 @@ Your sister on iPhone: install **Expo Go** from the App Store and scan the QR co
 | --- | --- | --- |
 | Stats | `MockStats` | Add `vendor-stats.ts` implementing `StatsProvider`; set `flags.stats = 'vendor'` |
 | Notes | `TemplateWriter` | Supabase scheduled function runs `buildNotes` with `ClaudeWriter`, saves to `notes` table |
-| Backend | In-memory state | Supabase: run `schema.sql`, set `flags.backend = 'supabase'` |
+| Backend | In-memory demo when no keys | Supabase: run `supabase/schema.sql` then `seed.sql`, put URL + anon key in `.env.local` (see `.env.example`), restart `npx expo start`. Picked up automatically (`flags.backend = 'auto'`) |
 | Subscriptions | Off (all unlocked) | RevenueCat entitlement `season_pass`; webhook updates `entitlements`; set `flags.subscriptions = 'revenuecat'` |
 
 API keys (stats vendor, Anthropic) live only on the server, never in the app.

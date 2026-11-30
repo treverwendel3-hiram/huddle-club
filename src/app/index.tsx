@@ -15,7 +15,13 @@ import type { Profile } from '@/core/types';
 import { useAppState } from '@/state/app-state';
 
 export default function Home() {
-  const { profile, saveProfile, allNotes, activeLeague, players, user, week } = useAppState();
+  const { account } = useAppState();
+  // Remount on sign-in/out so the settings form picks up her saved profile.
+  return <HomeBody key={account?.email ?? 'guest'} />;
+}
+
+function HomeBody() {
+  const { profile, saveProfile, allNotes, activeLeague, hasLeagues, players, user, week, isAdmin, syncError } = useAppState();
   const [draft, setDraft] = useState<Profile>(profile);
   const [editing, setEditing] = useState(!profile.firstName);
 
@@ -27,6 +33,12 @@ export default function Home() {
       <Subtitle>{week ? `Week ${week}` : ''} · {activeLeague.name}</Subtitle>
 
       <AccountCard />
+      {isAdmin && <Button kind="secondary" label="Admin tools →" onPress={() => router.navigate('/admin')} />}
+      {syncError && (
+        <Card tone="cream">
+          <Body>Couldn’t save to your account: {syncError}</Body>
+        </Card>
+      )}
 
       {editing ? (
         <Card tone="forest">
@@ -87,11 +99,17 @@ export default function Home() {
 
       <LeagueSwitcher />
 
-      <StartChecklist league={activeLeague} notes={allNotes} players={players} />
+      {hasLeagues ? (
+        <>
+          <StartChecklist league={activeLeague} notes={allNotes} players={players} />
 
-      <Title>Your notes</Title>
-      <Subtitle>{LEVELS[user.guidance].label} · change it in settings</Subtitle>
-      <LeagueNotes notes={allNotes} guidance={user.guidance} />
+          <Title>Your notes</Title>
+          <Subtitle>{LEVELS[user.guidance].label} · change it in settings</Subtitle>
+          <LeagueNotes notes={allNotes} guidance={user.guidance} />
+        </>
+      ) : (
+        <NoLeagues />
+      )}
 
       <Title>Huddle Zone</Title>
       <Subtitle>How to talk football this week.</Subtitle>
@@ -102,10 +120,23 @@ export default function Home() {
   );
 }
 
+/** Shown to a new account with no leagues yet. */
+export function NoLeagues() {
+  return (
+    <Card tone="lavender">
+      <CardTitle>Add your first league</CardTitle>
+      <Body>Tap Manage above to add a league by name, or paste your roster and we’ll set it up.</Body>
+      <Button label="Import my roster →" onPress={() => router.navigate('/import-roster')} />
+    </Card>
+  );
+}
+
 function AccountCard() {
-  const { account, signIn, signOut } = useAppState();
+  const { account, signIn, signOut, backend } = useAppState();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+
+  if (backend) return <RealAccountCard />;
 
   if (account) {
     return (
@@ -123,6 +154,51 @@ function AccountCard() {
       <Input placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Button label="Continue" onPress={() => name.trim() && signIn({ name: name.trim(), email: email.trim() })} />
       <Body>Nothing is sent anywhere yet — this only lives on your phone until real accounts are switched on.</Body>
+    </Card>
+  );
+}
+
+/** Real email + password sign-in (Supabase). */
+function RealAccountCard() {
+  const { account, signInWithEmail, signUpWithEmail, signOut } = useAppState();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (account) {
+    return (
+      <Row>
+        <Body>
+          Signed in as {account.email}
+          {account.role === 'admin' ? ' · admin' : ''}
+        </Body>
+        <Button kind="secondary" label="Log out" onPress={signOut} />
+      </Row>
+    );
+  }
+
+  const run = async (fn: (e: string, p: string) => Promise<string | null>) => {
+    if (!email.trim() || password.length < 6) {
+      setMessage('Enter your email and a password of at least 6 characters.');
+      return;
+    }
+    setBusy(true);
+    setMessage(await fn(email.trim(), password));
+    setBusy(false);
+  };
+
+  return (
+    <Card tone="cream">
+      <CardTitle>Log in or sign up</CardTitle>
+      <Body>Save your leagues to your account so they’re there on any phone.</Body>
+      <Input placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+      <Input placeholder="Password (6+ characters)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+      <Row>
+        <Button label={busy ? 'One sec…' : 'Log in'} onPress={() => run(signInWithEmail)} />
+        <Button kind="secondary" label="Create account" onPress={() => run(signUpWithEmail)} />
+      </Row>
+      {message && <Body>{message}</Body>}
     </Card>
   );
 }

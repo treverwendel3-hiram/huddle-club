@@ -35,6 +35,7 @@ export default function RootLayout() {
         <Tabs.Screen name="lineup" options={{ title: 'Lineup', tabBarIcon: icon('🏈') }} />
         <Tabs.Screen name="huddle" options={{ title: 'Huddle', tabBarIcon: icon('💬') }} />
         <Tabs.Screen name="import-roster" options={{ title: 'Import', tabBarItemStyle: { display: 'none' } }} />
+        <Tabs.Screen name="admin" options={{ title: 'Admin', tabBarItemStyle: { display: 'none' } }} />
       </Tabs>
     </AppStateProvider>
   );

@@ -9,6 +9,9 @@ export const flags = {
   notes: 'template' as 'template' | 'claude',
   /** 'off' → everything unlocked for testing. Later: 'revenuecat'. */
   subscriptions: 'off' as 'off' | 'revenuecat',
-  /** 'local' → in-memory. Later: 'supabase'. */
-  backend: 'local' as 'local' | 'supabase',
+  /**
+   * 'auto' → Supabase when EXPO_PUBLIC_SUPABASE_URL + _ANON_KEY are set in
+   * .env.local, otherwise in-memory demo. 'local' forces in-memory.
+   */
+  backend: 'auto' as 'local' | 'auto' | 'supabase',
 };

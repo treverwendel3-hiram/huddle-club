@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { LeagueNotes } from '@/components/league-notes';
+import { LeagueSwitcher } from '@/components/league-switcher';
 import { Body, Button, Card, CardTitle, Chip, Row, Screen, Subtitle, Title } from '@/components/ui';
 import { platformLabel, scoringLabel, SLOT_LABEL, startComparisons } from '@/core/league';
 import { LEVELS } from '@/core/levels';
@@ -17,6 +18,14 @@ export default function Leagues() {
       <Subtitle>
         Week {week} · {LEVELS[user.guidance].label}
       </Subtitle>
+
+      {leagues.length === 0 && (
+        <Card tone="lavender">
+          <CardTitle>No leagues yet</CardTitle>
+          <Body>Add one under Manage, or import your roster.</Body>
+          <LeagueSwitcher />
+        </Card>
+      )}
 
       {leagues.map((l) => {
         const notes = notesByLeague[l.id] ?? [];

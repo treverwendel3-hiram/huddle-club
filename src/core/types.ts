@@ -85,6 +85,7 @@ export interface League {
 export interface Account {
   name: string;
   email: string;
+  role?: 'user' | 'admin';
 }
 
 export interface RosterEntry {

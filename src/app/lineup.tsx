@@ -17,7 +17,7 @@ const LEAN_CHIP: Record<Lean, { tone: 'mint' | 'butter'; label: string }> = {
 };
 
 export default function Lineup() {
-  const { roster, players, allNotes, activeLeague, addPlayer, movePlayer, dropPlayer, searchPlayers } = useAppState();
+  const { roster, players, allNotes, activeLeague, hasLeagues, addPlayer, movePlayer, dropPlayer, searchPlayers } = useAppState();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Player[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -29,6 +29,17 @@ export default function Lineup() {
       live = false;
     };
   }, [query, searchPlayers]);
+
+  if (!hasLeagues) {
+    return (
+      <Screen>
+        <Title>Your lineup</Title>
+        <Subtitle>Add a league first, then your players.</Subtitle>
+        <LeagueSwitcher />
+        <Button label="Import my roster →" onPress={() => router.navigate('/import-roster')} />
+      </Screen>
+    );
+  }
 
   const noteOf = (id: string) => allNotes.find((n) => n.playerId === id);
   const bench = roster.filter((r) => r.slot === 'bench');

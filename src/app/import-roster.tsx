@@ -20,11 +20,12 @@ function cleanName(raw: string): string {
 type Result = { line: string; player?: Player };
 
 export default function Import() {
-  const { activeLeague, searchPlayers, importPlayers } = useAppState();
+  const { activeLeague, hasLeagues, searchPlayers, importPlayers } = useAppState();
   const [platform, setPlatform] = useState<Platform>('sleeper');
   const [text, setText] = useState('');
   const [results, setResults] = useState<Result[] | null>(null);
-  const [target, setTarget] = useState<'active' | 'new'>('active');
+  const [pickedTarget, setTarget] = useState<'active' | 'new'>('active');
+  const target = hasLeagues ? pickedTarget : 'new';
   const [newName, setNewName] = useState('');
   const [newScoring, setNewScoring] = useState<ScoringFormat>('ppr');
 
@@ -97,7 +98,7 @@ export default function Import() {
             <>
               <Label>Import into</Label>
               <Row>
-                <Pill radio label={activeLeague.name} selected={target === 'active'} onPress={() => setTarget('active')} />
+                {hasLeagues && <Pill radio label={activeLeague.name} selected={target === 'active'} onPress={() => setTarget('active')} />}
                 <Pill radio label="A new league" selected={target === 'new'} onPress={() => setTarget('new')} />
               </Row>
               {target === 'new' && (
