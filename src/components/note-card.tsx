@@ -20,6 +20,7 @@ const WHY_LABEL: Record<string, string> = {
   role: 'a role change',
   form: 'recent form',
   bye: 'bye week',
+  format: 'your league’s scoring',
   vegas: 'how much his team is expected to score',
 };
 

@@ -2,7 +2,7 @@ import { checkNote } from './notes/checker';
 import { TemplateWriter } from './notes/template-writer';
 import type { NoteWriter } from './notes/writer';
 import { fantasyPoints } from './scoring';
-import { computeSignals, decideLean, topSignals } from './signals';
+import { computeSignals, decideLean, formatSignal, topSignals } from './signals';
 import type { StatsProvider } from './stats/provider';
 import type { Note, NoteInput, Profile } from './types';
 
@@ -41,13 +41,19 @@ export async function buildNotes(
       .sort((a, b) => b - a);
     const positionRank = ranked.findIndex((v) => v <= points) + 1 || ranked.length;
 
+    const signals = computeSignals(ctx, player.position);
+    // Coach level: explain when this league's scoring changes the call.
+    const fmt = profile.guidance === 'coach' && proj ? formatSignal(ctx, proj.stats, profile.scoring, player.position) : null;
+    if (fmt) signals.push(fmt);
+    signals.sort((a, b) => b.weight - a.weight);
+
     const input: NoteInput = {
       player,
       week,
       projectedPoints: points,
       positionRank,
       lean: decideLean(ctx, points, player.position),
-      signals: topSignals(computeSignals(ctx, player.position)),
+      signals: topSignals(signals),
       guidance: profile.guidance,
       scoring: profile.scoring,
     };

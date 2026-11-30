@@ -14,6 +14,7 @@ const JARGON_BY_SIGNAL: Partial<Record<Signal['kind'], string>> = {
   form: 'His projection is the experts’ guess at his points; beating it is a good sign.',
   role: 'A bigger role means more chances with the ball.',
   weather: 'Strong wind makes long throws harder.',
+  format: 'PPR means each catch adds points; Standard scoring ignores catches.',
   vegas: 'His team’s expected score hints at how many points there are to go around.',
 };
 

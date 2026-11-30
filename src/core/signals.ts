@@ -1,4 +1,5 @@
-import type { Lean, PlayerContext, Position, Signal } from './types';
+import { fantasyPoints } from './scoring';
+import type { Lean, PlayerContext, Position, ScoringFormat, Signal, StatLine } from './types';
 
 /**
  * Turns feed context into ranked "reason signals" — the WHY behind a call.
@@ -101,6 +102,23 @@ export function compareStart(a: CompareSide, b: CompareSide): { winner: 'a' | 'b
   if (w.facts[0]) parts.push(`${last(w)}: ${w.facts[0]}`);
   if (l.facts[0]) parts.push(`${last(l)}: ${l.facts[0]}`);
   return { winner, line: parts.join(' ') };
+}
+
+/**
+ * When this league's scoring flips the call (vs PPR or vs Standard), say so.
+ * Only for pass catchers with projected catches; uses the same lean rule.
+ */
+export function formatSignal(ctx: PlayerContext, stats: StatLine, scoring: ScoringFormat, position: Position): Signal | null {
+  if (!(position === 'RB' || position === 'WR' || position === 'TE') || !stats.rec) return null;
+  const other: ScoringFormat = scoring === 'standard' ? 'ppr' : 'standard';
+  if (decideLean(ctx, fantasyPoints(stats, scoring), position) === decideLean(ctx, fantasyPoints(stats, other), position)) return null;
+  const rec = Math.round(stats.rec * 10) / 10;
+  const fact = {
+    ppr: `Catches count a full point in your league, and he's projected for about ${rec} catches.`,
+    half: `Catches count half a point in your league, and he's projected for about ${rec} catches.`,
+    standard: `Catches don't earn points in your league, so his ${rec} projected catches don't help much.`,
+  }[scoring];
+  return { kind: 'format', weight: 65, fact, numbers: [rec] };
 }
 
 /** The call itself is made in code from projections + status — never by the AI. */

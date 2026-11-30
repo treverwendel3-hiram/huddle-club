@@ -10,14 +10,9 @@ import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, S
 import { flags } from '@/config/flags';
 import { hasSeasonPass } from '@/config/services';
 import { LEVEL_ORDER, LEVELS } from '@/core/levels';
-import type { Profile, ScoringFormat } from '@/core/types';
+import { SCORINGS } from '@/core/league';
+import type { Profile } from '@/core/types';
 import { useAppState } from '@/state/app-state';
-
-const SCORING: { key: ScoringFormat; label: string }[] = [
-  { key: 'ppr', label: 'PPR' },
-  { key: 'half', label: 'Half-PPR' },
-  { key: 'standard', label: 'Standard' },
-];
 
 export default function Home() {
   const { profile, saveProfile, allNotes, activeLeague, players, user, week } = useAppState();
@@ -48,7 +43,7 @@ export default function Home() {
           </Row>
           <Label onDark>Scoring format</Label>
           <Row>
-            {SCORING.map((s) => (
+            {SCORINGS.map((s) => (
               <Pill key={s.key} radio label={s.label} selected={draft.scoring === s.key} onPress={() => setDraft({ ...draft, scoring: s.key })} />
             ))}
           </Row>

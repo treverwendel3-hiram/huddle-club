@@ -104,6 +104,7 @@ export interface Signal {
     | 'role'
     | 'form'
     | 'vegas'
+    | 'format'
     | 'bye';
   /** Higher = more important; used to keep the top 2–3 */
   weight: number;

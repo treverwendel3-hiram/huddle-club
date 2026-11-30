@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, Subtitle, Title } from '@/components/ui';
-import { PLATFORMS } from '@/core/league';
-import type { Platform, Player } from '@/core/types';
+import { PLATFORMS, SCORINGS } from '@/core/league';
+import type { Platform, Player, ScoringFormat } from '@/core/types';
 import { useAppState } from '@/state/app-state';
 
 /** Strip team/position tags and notes people paste along with names. */
@@ -26,6 +26,7 @@ export default function Import() {
   const [results, setResults] = useState<Result[] | null>(null);
   const [target, setTarget] = useState<'active' | 'new'>('active');
   const [newName, setNewName] = useState('');
+  const [newScoring, setNewScoring] = useState<ScoringFormat>('ppr');
 
   const check = async () => {
     const lines = text
@@ -99,11 +100,21 @@ export default function Import() {
                 <Pill radio label={activeLeague.name} selected={target === 'active'} onPress={() => setTarget('active')} />
                 <Pill radio label="A new league" selected={target === 'new'} onPress={() => setTarget('new')} />
               </Row>
-              {target === 'new' && <Input placeholder="New league name" value={newName} onChangeText={setNewName} />}
+              {target === 'new' && (
+                <>
+                  <Input placeholder="New league name" value={newName} onChangeText={setNewName} />
+                  <Label>Scoring</Label>
+                  <Row>
+                    {SCORINGS.map((s) => (
+                      <Pill key={s.key} radio label={s.label} selected={newScoring === s.key} onPress={() => setNewScoring(s.key)} />
+                    ))}
+                  </Row>
+                </>
+              )}
               <Button
                 label={`Import ${unique.length} ${unique.length === 1 ? 'player' : 'players'} →`}
                 onPress={() => {
-                  importPlayers(unique, target === 'active' ? { leagueId: activeLeague.id } : { name: newName.trim(), platform });
+                  importPlayers(unique, target === 'active' ? { leagueId: activeLeague.id } : { name: newName.trim(), platform, scoring: newScoring });
                   setText('');
                   setResults(null);
                   router.navigate('/lineup');

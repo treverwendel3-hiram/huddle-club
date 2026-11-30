@@ -6,7 +6,7 @@ import { notesForLevel } from '@/core/levels';
 import { buildNotes } from '@/core/pipeline';
 import type { Account, League, Note, Platform, Player, Profile, RosterEntry, ScoringFormat, Slot, TalkingPoint, User } from '@/core/types';
 
-export type ImportTarget = { leagueId: string } | { name: string; platform: Platform };
+export type ImportTarget = { leagueId: string } | { name: string; platform: Platform; scoring: ScoringFormat };
 
 interface AppState {
   user: User;
@@ -23,6 +23,7 @@ interface AppState {
   setActiveLeague: (id: string) => void;
   addLeague: (name: string, platform: Platform, scoring?: ScoringFormat) => string;
   renameLeague: (id: string, name: string) => void;
+  setLeagueScoring: (id: string, scoring: ScoringFormat) => void;
   removeLeague: (id: string) => void;
 
   /** Active league's roster */
@@ -163,6 +164,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const renameLeague = useCallback((id: string, name: string) => updateLeague(id, (l) => ({ ...l, name })), [updateLeague]);
 
+  const setLeagueScoring = useCallback((id: string, scoring: ScoringFormat) => updateLeague(id, (l) => ({ ...l, scoring })), [updateLeague]);
+
   const removeLeague = useCallback(
     (id: string) => {
       if (leagues.length <= 1) return;
@@ -197,7 +200,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const id = 'leagueId' in target ? target.leagueId : newId();
     setPlayers((m) => ({ ...m, ...Object.fromEntries(list.map((p) => [p.id, p])) }));
     setLeagues((ls) => {
-      const base: League[] = 'leagueId' in target ? ls : [...ls, { id, name: target.name || 'My league', platform: target.platform, scoring: 'ppr', roster: [] }];
+      const base: League[] = 'leagueId' in target ? ls : [...ls, { id, name: target.name || 'My league', platform: target.platform, scoring: target.scoring, roster: [] }];
       return base.map((l) => (l.id === id ? { ...l, roster: placeAll(l.roster, list) } : l));
     });
     setActiveLeagueId(id);
@@ -221,6 +224,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setActiveLeague: setActiveLeagueId,
     addLeague,
     renameLeague,
+    setLeagueScoring,
     removeLeague,
     roster: activeLeague.roster,
     rosterPlayers: activeLeague.roster.map((r) => players[r.playerId]).filter((p): p is Player => !!p),

@@ -1,5 +1,5 @@
 import { compareStart } from './signals';
-import type { Note, Platform, Player, Position, RosterEntry, Slot, StarterSlot } from './types';
+import type { Note, Platform, Player, Position, RosterEntry, ScoringFormat, Slot, StarterSlot } from './types';
 
 export const STARTER_SLOTS: StarterSlot[] = ['QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX', 'K', 'DST'];
 
@@ -18,6 +18,13 @@ export const PLATFORMS: { key: Platform; label: string }[] = [
   { key: 'other', label: 'Other' },
 ];
 export const platformLabel = (p: Platform) => PLATFORMS.find((x) => x.key === p)?.label ?? p;
+
+export const SCORINGS: { key: ScoringFormat; label: string }[] = [
+  { key: 'ppr', label: 'PPR' },
+  { key: 'half', label: 'Half-PPR' },
+  { key: 'standard', label: 'Standard' },
+];
+export const scoringLabel = (s: ScoringFormat) => SCORINGS.find((x) => x.key === s)?.label ?? s;
 
 export const isStarter = (s: Slot): s is StarterSlot => s !== 'bench' && s !== 'ir';
 export const canPlay = (pos: Position, slot: Slot) => !isStarter(slot) || ELIGIBLE[slot].includes(pos);
