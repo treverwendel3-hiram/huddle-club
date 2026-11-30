@@ -40,4 +40,4 @@ API keys (stats vendor, Anthropic) live only on the server, never in the app.
 
 ## Expo organization
 
-`app.json` has `"owner": "huddle-club"`. Create that organization on expo.dev before running `eas` commands, or change the owner.
+`app.json` has `"owner": "womensfantasyfootball"`, the Expo organization the app belongs to.
