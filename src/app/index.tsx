@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { HuddleZone } from '@/components/huddle-zone';
 import { LeagueNotes } from '@/components/league-notes';
@@ -8,6 +8,7 @@ import { LeagueSwitcher } from '@/components/league-switcher';
 import { StartChecklist } from '@/components/start-checklist';
 import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, Subtitle, Title } from '@/components/ui';
 import { flags } from '@/config/flags';
+import { Brand } from '@/constants/theme';
 import { hasSeasonPass } from '@/config/services';
 import { LEVEL_ORDER, LEVELS } from '@/core/levels';
 import { SCORINGS } from '@/core/league';
@@ -160,11 +161,12 @@ function AccountCard() {
 
 /** Real email + password sign-in (Supabase). */
 function RealAccountCard() {
-  const { account, signInWithEmail, signUpWithEmail, signOut } = useAppState();
+  const { account, signInWithEmail, signUpWithEmail, signOut, requestPasswordReset } = useAppState();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   if (account) {
     return (
@@ -188,6 +190,38 @@ function RealAccountCard() {
     setBusy(false);
   };
 
+  const sendReset = async () => {
+    if (!email.trim()) {
+      setMessage('Enter the email you signed up with.');
+      return;
+    }
+    setBusy(true);
+    setMessage(await requestPasswordReset(email.trim()));
+    setBusy(false);
+  };
+
+  if (forgot) {
+    return (
+      <Card tone="cream">
+        <CardTitle>Reset your password</CardTitle>
+        <Body>We’ll email you a link to choose a new one.</Body>
+        <Input placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+        <Row>
+          <Button label={busy ? 'One sec…' : 'Send reset link'} onPress={sendReset} />
+          <Button
+            kind="secondary"
+            label="Back to log in"
+            onPress={() => {
+              setForgot(false);
+              setMessage(null);
+            }}
+          />
+        </Row>
+        {message && <Body>{message}</Body>}
+      </Card>
+    );
+  }
+
   return (
     <Card tone="cream">
       <CardTitle>Log in or sign up</CardTitle>
@@ -198,6 +232,14 @@ function RealAccountCard() {
         <Button label={busy ? 'One sec…' : 'Log in'} onPress={() => run(signInWithEmail)} />
         <Button kind="secondary" label="Create account" onPress={() => run(signUpWithEmail)} />
       </Row>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => {
+          setForgot(true);
+          setMessage(null);
+        }}>
+        <Text style={{ color: Brand.forest, fontWeight: '700', textDecorationLine: 'underline' }}>Forgot password?</Text>
+      </Pressable>
       {message && <Body>{message}</Body>}
     </Card>
   );

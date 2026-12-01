@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { getNoteWriter, getStatsProvider } from '@/config/services';
 import * as remote from '@/core/backend/store';
-import { backendEnabled, supabase } from '@/core/backend/supabase';
+import { backendEnabled, resetRedirectUrl, supabase } from '@/core/backend/supabase';
 import { moveInRoster, openSlotFor, placeAll } from '@/core/league';
 import { notesForLevel } from '@/core/levels';
 import { buildNotes } from '@/core/pipeline';
@@ -23,6 +23,8 @@ interface AppState {
   signIn: (a: Account) => void;
   /** Real email + password auth (backend). Returns an error or info message. */
   signUpWithEmail: (email: string, password: string) => Promise<string | null>;
+  /** Emails a password-reset link. Returns the message to show (never reveals whether the account exists). */
+  requestPasswordReset: (email: string) => Promise<string>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signOut: () => void;
   isAdmin: boolean;
@@ -242,6 +244,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [user]);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: resetRedirectUrl() });
+    if (error && (error.status === 429 || /rate limit/i.test(error.message))) {
+      return 'Too many reset emails just now. Wait a few minutes and try again.';
+    }
+    return 'If that email has an account, a reset link is on its way. Check spam too.';
+  }, []);
+
   const signUpWithEmail = useCallback(async (email: string, password: string) => {
     if (!supabase) return 'Sign-in is not set up yet.';
     const { data, error } = await supabase.auth.signUp({ email, password });
@@ -368,6 +379,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     account,
     signIn: setAccount,
     signUpWithEmail,
+    requestPasswordReset,
     signInWithEmail,
     signOut,
     isAdmin: account?.role === 'admin',
