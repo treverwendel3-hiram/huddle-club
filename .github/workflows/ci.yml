@@ -1,0 +1,59 @@
+# Checks every pull request. On merge to main, publishes:
+#   • the web app  → https://huddle-club.expo.app
+#   • the Expo Go preview (EAS Update, branch "preview") for Brandy
+#
+# Needs in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   EXPO_TOKEN            (expo.dev → Account settings → Access tokens)
+#   Variables: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY
+#              (the same public values as .env.local; never the service_role key)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npx expo export --platform web
+
+  publish:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Deploy web
+        run: |
+          npx expo export --platform web
+          eas deploy --prod --non-interactive
+      - name: Publish Expo Go preview
+        run: eas update --branch preview --platform all --non-interactive --message "${{ github.event.head_commit.message || 'Manual publish' }}"
