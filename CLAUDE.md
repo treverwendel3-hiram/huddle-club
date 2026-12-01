@@ -29,6 +29,15 @@ Trever, solo, nights and weekends. Tests on Android. Brandy reviews on iPhone vi
 - **Yahoo Fantasy connection**: OAuth via a Yahoo Developer app; server-side token exchange in a Supabase Edge Function (secret never in the app); import her roster and opponent rosters.
   - Related import work: **Sleeper** (public read-only API by league ID, no auth; easy), **ESPN** (public leagues only without her cookies; private leagues need espn_s2/SWID, avoid).
 
+## Web only for now
+Brandy uses https://huddle-club.expo.app (no Expo Go preview). Trever deploys with `npx expo export -p web` then `npx eas-cli@latest deploy --prod` (eas-cli is blocked for Claude on his PC).
+
+## Later (not urgent)
+1. Delete the unused Expo Go "preview" update branch: `npx eas-cli@latest branch:delete preview` (or expo.dev → Updates → Branches → preview → Delete). Optionally then remove `expo-updates` and `updates`/`runtimeVersion` from app.json.
+2. Decide on auto-deploy: GitHub branches `ci/auto-publish` and `ci/auto-deploy` are parked. Merge one, otherwise delete both.
+3. Run `supabase/migrations/003_delete_account.sql` and set Supabase Auth → URL Configuration (Site URL `https://huddle-club.expo.app`, redirect URLs incl. `https://huddle-club.expo.app/**`) so Delete account and Forgot password work. Also run `002_matchups.sql` if not done.
+4. Make Brandy an admin after she signs up (`update public.profiles set role = 'admin' where email = '<her email>';`).
+
 ## Next steps
 1. Run on Android (`npx expo start`, press `a`), get Brandy's feedback via Expo Go.
 2. Save profile/roster on device, then Supabase auth + tables.
