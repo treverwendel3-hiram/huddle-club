@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -24,14 +23,12 @@ export default function Admin() {
     return (
       <Screen>
         <Title>Admins only</Title>
-        <Button kind="secondary" label="← Home" onPress={() => router.navigate('/')} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Button kind="secondary" label="← Home" onPress={() => router.navigate('/')} />
       <Title>Admin</Title>
       <Row>
         <Pill radio label="Users & Season Pass" selected={section === 'users'} onPress={() => setSection('users')} />

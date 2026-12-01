@@ -13,7 +13,6 @@ export default function Leagues() {
 
   return (
     <Screen>
-      <Button kind="secondary" label="← Home" onPress={() => router.navigate('/')} />
       <Title>Your leagues</Title>
       <Subtitle>
         Week {week} · {LEVELS[user.guidance].label}

@@ -25,6 +25,10 @@ interface AppState {
   signUpWithEmail: (email: string, password: string) => Promise<string | null>;
   /** Emails a password-reset link. Returns the message to show (never reveals whether the account exists). */
   requestPasswordReset: (email: string) => Promise<string>;
+  /** Signed-in only. Each returns an error message, or null on success. */
+  changePassword: (password: string) => Promise<string | null>;
+  changeEmail: (email: string) => Promise<string | null>;
+  deleteAccount: () => Promise<string | null>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signOut: () => void;
   isAdmin: boolean;
@@ -39,6 +43,7 @@ interface AppState {
   addLeague: (name: string, platform: Platform, scoring?: ScoringFormat) => string;
   renameLeague: (id: string, name: string) => void;
   setLeagueScoring: (id: string, scoring: ScoringFormat) => void;
+  setLeaguePlatform: (id: string, platform: Platform) => void;
   removeLeague: (id: string) => void;
 
   /** Active league's roster */
@@ -253,6 +258,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return 'If that email has an account, a reset link is on its way. Check spam too.';
   }, []);
 
+  const changePassword = useCallback(async (password: string) => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { error } = await supabase.auth.updateUser({ password });
+    return error ? error.message : null;
+  }, []);
+
+  const changeEmail = useCallback(async (email: string) => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { error } = await supabase.auth.updateUser({ email });
+    return error ? error.message : null;
+  }, []);
+
+  /** Deletes her login and everything tied to it (leagues, rosters, matchups) via delete_my_account(). */
+  const deleteAccount = useCallback(async () => {
+    if (!supabase) return 'Sign-in is not set up yet.';
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) return error.message;
+    await supabase.auth.signOut();
+    return null;
+  }, []);
+
   const signUpWithEmail = useCallback(async (email: string, password: string) => {
     if (!supabase) return 'Sign-in is not set up yet.';
     const { data, error } = await supabase.auth.signUp({ email, password });
@@ -324,6 +350,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const renameLeague = useCallback((id: string, name: string) => updateLeague(id, (l) => ({ ...l, name })), [updateLeague]);
 
   const setLeagueScoring = useCallback((id: string, scoring: ScoringFormat) => updateLeague(id, (l) => ({ ...l, scoring })), [updateLeague]);
+  const setLeaguePlatform = useCallback((id: string, platform: Platform) => updateLeague(id, (l) => ({ ...l, platform })), [updateLeague]);
 
   const removeLeague = useCallback(
     (id: string) => {
@@ -380,6 +407,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     signIn: setAccount,
     signUpWithEmail,
     requestPasswordReset,
+    changePassword,
+    changeEmail,
+    deleteAccount,
     signInWithEmail,
     signOut,
     isAdmin: account?.role === 'admin',
@@ -391,6 +421,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     addLeague,
     renameLeague,
     setLeagueScoring,
+    setLeaguePlatform,
     removeLeague,
     roster: activeLeague.roster,
     rosterPlayers: activeLeague.roster.map((r) => players[r.playerId]).filter((p): p is Player => !!p),

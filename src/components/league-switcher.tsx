@@ -8,9 +8,9 @@ import { useAppState } from '@/state/app-state';
 import { Button, Input, Label, Pill, Row } from './ui';
 
 /** Pick the active league; rename, rescore, remove or add one under "Manage". */
-export function LeagueSwitcher() {
-  const { leagues, activeLeague, setActiveLeague, addLeague, renameLeague, setLeagueScoring, removeLeague } = useAppState();
-  const [managing, setManaging] = useState(false);
+export function LeagueSwitcher({ startManaging = false }: { startManaging?: boolean }) {
+  const { leagues, activeLeague, setActiveLeague, addLeague, renameLeague, setLeagueScoring, setLeaguePlatform, removeLeague } = useAppState();
+  const [managing, setManaging] = useState(startManaging);
   const [newName, setNewName] = useState('');
   const [newPlatform, setNewPlatform] = useState<Platform>('sleeper');
   const [newScoring, setNewScoring] = useState<ScoringFormat>('ppr');
@@ -31,6 +31,12 @@ export function LeagueSwitcher() {
           <Row>
             {SCORINGS.map((s) => (
               <Pill key={s.key} radio label={s.label} selected={activeLeague.scoring === s.key} onPress={() => setLeagueScoring(activeLeague.id, s.key)} />
+            ))}
+          </Row>
+          <Label>Where {activeLeague.name} is played</Label>
+          <Row>
+            {PLATFORMS.map((p) => (
+              <Pill key={p.key} radio label={p.label} selected={activeLeague.platform === p.key} onPress={() => setLeaguePlatform(activeLeague.id, p.key)} />
             ))}
           </Row>
           {leagues.length > 1 && <Button kind="secondary" label={`Remove ${activeLeague.name}`} onPress={() => removeLeague(activeLeague.id)} />}

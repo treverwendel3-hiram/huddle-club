@@ -1,16 +1,57 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { router, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useAppState } from '@/state/app-state';
 
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.inner}>{children}</View>
+        <View style={styles.inner}>
+          <TopBar />
+          {children}
+        </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** 🏠 Home + ⚙️ Settings on every screen, and a banner when saving to her account fails. */
+function TopBar() {
+  const path = usePathname();
+  const { syncError } = useAppState();
+  const onHome = path === '/';
+  const onSettings = path === '/settings';
+  return (
+    <>
+      <View style={styles.topBar}>
+        {!onHome && <NavButton icon="🏠" label="Home" onPress={() => router.navigate('/')} />}
+        {!onSettings && <NavButton icon="⚙️" label="Settings" onPress={() => router.navigate('/settings')} />}
+      </View>
+      {syncError && (
+        <View style={styles.banner} accessibilityRole="alert">
+          <Text style={styles.bannerText}>Couldn’t save to your account. Check your connection; we’ll try again on your next change.</Text>
+        </View>
+      )}
+    </>
+  );
+}
+
+function NavButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [styles.navButton, pressed && { opacity: 0.7 }]}>
+      <Text style={styles.navText}>
+        {icon} {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -92,6 +133,11 @@ const cardTone: Record<CardTone, ViewStyle> = {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Brand.lavender },
   scroll: { flexGrow: 1, alignItems: 'center', paddingBottom: Spacing.five },
+  topBar: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, minHeight: 34 },
+  navButton: { backgroundColor: Brand.cream, borderColor: Brand.creamBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  navText: { fontSize: 13, fontWeight: '700', color: Brand.ink },
+  banner: { backgroundColor: Brand.butter, borderRadius: Radius.input, padding: Spacing.two },
+  bannerText: { color: Brand.chipBrown, fontWeight: '600', fontSize: 13 },
   inner: { width: '100%', maxWidth: MaxContentWidth, padding: Spacing.three, gap: Spacing.three },
   title: { fontSize: 28, fontWeight: '800', color: Brand.ink, letterSpacing: -0.5 },
   subtitle: { fontSize: 15, color: Brand.inkSoft, marginTop: -Spacing.two },
