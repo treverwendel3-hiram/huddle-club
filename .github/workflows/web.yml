@@ -1,0 +1,44 @@
+# Checks every pull request. On every push/merge to main, deploys the
+# web app to https://huddle-club.expo.app — no commands on any PC.
+#
+# One-time setup in GitHub → Settings → Secrets and variables → Actions:
+#   Secret:    EXPO_TOKEN  (expo.dev → Account settings → Access tokens)
+#   Variables: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY
+#              (same public values as .env.local; never the service_role key)
+name: Web
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npx expo export --platform web
+      - uses: expo/expo-github-action@v8
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Deploy to huddle-club.expo.app
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: eas deploy --prod --non-interactive
