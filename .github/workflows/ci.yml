@@ -56,4 +56,6 @@ jobs:
           npx expo export --platform web
           eas deploy --prod --non-interactive
       - name: Publish Expo Go preview
-        run: eas update --branch preview --platform all --non-interactive --message "${{ github.event.head_commit.message || 'Manual publish' }}"
+        env:
+          MSG: ${{ github.event.head_commit.message || 'Manual publish' }}
+        run: eas update --branch preview --platform all --non-interactive --message "$(echo "$MSG" | head -1)"
