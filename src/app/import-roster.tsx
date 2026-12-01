@@ -3,50 +3,23 @@ import { useState } from 'react';
 
 import { Body, Button, Card, CardTitle, Chip, Input, Label, Pill, Row, Screen, Subtitle, Title } from '@/components/ui';
 import { PLATFORMS, SCORINGS } from '@/core/league';
-import type { Platform, Player, ScoringFormat } from '@/core/types';
+import { matchNames, uniqueMatches, type NameMatch } from '@/core/name-match';
+import type { Platform, ScoringFormat } from '@/core/types';
 import { useAppState } from '@/state/app-state';
-
-/** Strip team/position tags and notes people paste along with names. */
-function cleanName(raw: string): string {
-  return raw
-    .replace(/\(.*?\)/g, ' ')
-    .split(/\s[-–|]\s/)[0]
-    .split(/\s+/)
-    .filter((w) => !/^(QB|RB|WR|TE|K|DST|DEF|FLEX|BN|IR|[A-Z]{2,3})$/.test(w))
-    .join(' ')
-    .trim();
-}
-
-type Result = { line: string; player?: Player };
 
 export default function Import() {
   const { activeLeague, hasLeagues, searchPlayers, importPlayers } = useAppState();
   const [platform, setPlatform] = useState<Platform>('sleeper');
   const [text, setText] = useState('');
-  const [results, setResults] = useState<Result[] | null>(null);
+  const [results, setResults] = useState<NameMatch[] | null>(null);
   const [pickedTarget, setTarget] = useState<'active' | 'new'>('active');
   const target = hasLeagues ? pickedTarget : 'new';
   const [newName, setNewName] = useState('');
   const [newScoring, setNewScoring] = useState<ScoringFormat>('ppr');
 
-  const check = async () => {
-    const lines = text
-      .split(/[\n,]/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const out: Result[] = [];
-    for (const line of lines) {
-      const name = cleanName(line) || line;
-      let found = await searchPlayers(name);
-      if (found.length === 0) found = await searchPlayers(name.split(' ').slice(-1)[0]);
-      const exact = found.find((p) => p.name.toLowerCase() === name.toLowerCase());
-      out.push({ line, player: exact ?? found[0] });
-    }
-    setResults(out);
-  };
+  const check = async () => setResults(await matchNames(text, searchPlayers));
 
-  const matched = (results ?? []).filter((r) => r.player).map((r) => r.player!);
-  const unique = matched.filter((p, i) => matched.findIndex((x) => x.id === p.id) === i);
+  const unique = uniqueMatches(results ?? []);
   const unmatched = (results ?? []).filter((r) => !r.player);
 
   return (
