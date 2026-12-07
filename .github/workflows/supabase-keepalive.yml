@@ -1,0 +1,35 @@
+# Keeps the free-tier Supabase project from pausing (it pauses after ~7 days idle).
+# Runs a tiny real query against the REST API every 3 days. Also runnable by hand.
+# Needs repo secrets SUPABASE_URL and SUPABASE_ANON_KEY (same values as the app's .env).
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 15 */3 * *' # every 3 days, 15:17 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          # RLS returns [] for the anon role, but the request still hits Postgres.
+          status=$(curl -sS -o body.txt -w '%{http_code}' --retry 3 --retry-delay 10 \
+            "${SUPABASE_URL%/}/rest/v1/players?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $status"
+          cat body.txt; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Supabase answered $status. If the project is paused, restore it from the Supabase dashboard."
+            exit 1
+          fi
